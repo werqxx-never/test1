@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RED//PULSE — Crypto Terminal</title>
+    <style>
+        :root {
+            --bg: #070708;
+            --panel: #0e0e11;
+            --border: #241114;
+            --border-bright: #4a151b;
+            --red: #ff1e38;
+            --red-dim: rgba(255, 30, 56, 0.12);
+            --text: #e4e4e7;
+            --muted: #71717a;
+            --green: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'JetBrains Mono', 'Segoe UI', monospace, sans-serif; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            font-size: 1.1rem;
+            color: #fff;
+        }
+        .dot {
+            width: 9px;
+            height: 9px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--red);
+            animation: pulse 1.8s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        .coins-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .coin-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 7px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.15s;
+        }
+        .coin-btn:hover {
+            border-color: var(--red);
+            color: #fff;
+        }
+        .coin-btn.active {
+            background: var(--red-dim);
+            border-color: var(--red);
+            color: var(--red);
+            box-shadow: 0 0 15px rgba(255, 30, 56, 0.15);
+        }
+
+        main {
+            flex: 1;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 18px;
+        }
+        .card-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+        .card-val {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        .pos { color: var(--green); }
+        .neg { color: var(--red); }
+
+        .chart-wrapper {
+            background: var(--panel);
+            border: 1px solid var(--border-bright);
+            border-radius: 10px;
+            overflow: hidden;
+            height: 500px;
+            position: relative;
+        }
+        #tv-chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .calc-bar {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .calc-inputs {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .calc-inputs input {
+            background: var(--bg);
+            border: 1px solid var(--border-bright);
+            color: #fff;
+            padding: 9px 12px;
+            border-radius: 6px;
+            width: 140px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        .calc-inputs input:focus {
+            border-color: var(--red);
+        }
+        .calc-result {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--red);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <span class="dot"></span>
+        <span>RED<span style="color:var(--red)">//</span>PULSE</span>
+    </div>
+    <div class="coins-bar">
+        <button class="coin-btn active" onclick="selectCoin('BTC', 'bitcoin', 'BINANCE:BTCUSDT', this)">BTC</button>
+        <button class="coin-btn" onclick="selectCoin('ETH', 'ethereum', 'BINANCE:ETHUSDT', this)">ETH</button>
+        <button class="coin-btn" onclick="selectCoin('SOL', 'solana', 'BINANCE:SOLUSDT', this)">SOL</button>
+        <button class="coin-btn" onclick="selectCoin('TON', 'the-open-network', 'OKX:TONUSDT', this)">TON</button>
+        <button class="coin-btn" onclick="selectCoin('DOGE', 'dogecoin', 'BINANCE:DOGEUSDT', this)">DOGE</button>
+    </div>
+</header>
+
+<main>
+    <div class="stats-grid">
+        <div class="card">
+            <div class="card-label" id="lbl-price">Цена BTC (USD)</div>
+            <div class="card-val" id="val-price">Загрузка...</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Изменение за 24ч</div>
+            <div class="card-val" id="val-change">—</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Объём торгов (24ч)</div>
+            <div class="card-val" id="val-vol">—</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Статус потока</div>
+            <div class="card-val" style="font-size: 1rem; color: var(--red);">LIVE • OPEN SOURCE</div>
+        </div>
+    </div>
+
+    <div class="chart-wrapper">
+        <div id="tv-chart"></div>
+    </div>
+
+    <div class="calc-bar">
+        <div class="calc-inputs">
+            <span style="color: var(--muted); font-size: 0.85rem;">КАЛЬКУЛЯТОР:</span>
+            <input type="number" id="coin-amount" value="1" min="0" step="any" oninput="recalc()">
+            <span id="calc-ticker" style="font-weight: 700;">BTC</span>
+            <span style="color: var(--muted);">=</span>
+            <div class="calc-result" id="calc-usd">$0.00</div>
+        </div>
+        <div style="font-size: 0.78rem; color: var(--muted);">
+            Без регистрации • Прямые котировки • Открытый код
+        </div>
+    </div>
+</main>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+    let currentTicker = 'BTC';
+    let currentGeckoId = 'bitcoin';
+    let currentTvSymbol = 'BINANCE:BTCUSDT';
+    let currentPrice = 0;
+
+    function loadChart(symbol) {
+        document.getElementById('tv-chart').innerHTML = '';
+        new TradingView.widget({
+            "autosize": true,
+            "symbol": symbol,
+            "interval": "15",
+            "timezone": "Etc/UTC",
+            "theme": "dark",
+            "style": "1",
+            "locale": "ru",
+            "toolbar_bg": "#0e0e11",
+            "enable_publishing": false,
+            "hide_top_toolbar": false,
+            "hide_legend": false,
+            "save_image": false,
+            "container_id": "tv-chart",
+            "overrides": {
+                "paneProperties.background": "#0a0a0c",
+                "paneProperties.backgroundType": "solid",
+                "paneProperties.vertGridProperties.color": "#1a0d10",
+                "paneProperties.horzGridProperties.color": "#1a0d10",
+                "mainSeriesProperties.candleStyle.upColor": "#10b981",
+                "mainSeriesProperties.candleStyle.downColor": "#ff1e38",
+                "mainSeriesProperties.candleStyle.borderUpColor": "#10b981",
+                "mainSeriesProperties.candleStyle.borderDownColor": "#ff1e38",
+                "mainSeriesProperties.candleStyle.wickUpColor": "#10b981",
+                "mainSeriesProperties.candleStyle.wickDownColor": "#ff1e38"
+            }
+        });
+    }
+
+    async function fetchStats() {
+        try {
+            const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${currentGeckoId}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true`);
+            const data = await res.json();
+            const info = data[currentGeckoId];
+            if (!info) return;
+
+            currentPrice = info.usd;
+            const change = info.usd_24h_change;
+            const vol = info.usd_24h_vol;
+
+            document.getElementById('lbl-price').textContent = `Цена ${currentTicker} (USD)`;
+            document.getElementById('val-price').textContent = '$' + currentPrice.toLocaleString('en-US', { maximumFractionDigits: 4 });
+
+            const changeEl = document.getElementById('val-change');
+            changeEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
+            changeEl.className = 'card-val ' + (change >= 0 ? 'pos' : 'neg');
+
+            document.getElementById('val-vol').textContent = '$' + (vol / 1e9).toFixed(2) + 'B';
+            recalc();
+        } catch (e) {
+            document.getElementById('val-price').textContent = 'Биржевой поток';
+        }
+    }
+
+    function recalc() {
+        const amt = parseFloat(document.getElementById('coin-amount').value) || 0;
+        const total = amt * currentPrice;
+        document.getElementById('calc-usd').textContent = '$' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function selectCoin(ticker, geckoId, tvSymbol, btn) {
+        currentTicker = ticker;
+        currentGeckoId = geckoId;
+        currentTvSymbol = tvSymbol;
+
+        document.querySelectorAll('.coin-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('calc-ticker').textContent = ticker;
+
+        loadChart(tvSymbol);
+        fetchStats();
+    }
+
+    loadChart(currentTvSymbol);
+    fetchStats();
+    setInterval(fetchStats, 30000);
+</script>
+
+</body>
+</html>
